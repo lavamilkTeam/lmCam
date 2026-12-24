@@ -25,8 +25,8 @@
 - POWER、DRAM、IO、PREP 原理图检查通过，浮空引脚 0，悬空导线 0。
 - 39 条 SDRAM 网络逐网核对，每条均有 U2 和 U3 两个端点。
 - 8-pass Freerouting 结果已恢复到 PCB，保存并重载后运行原生 `pcb.drc.check`。
-- 当前原生 DRC：14 个连接错误、0 个净距错误、0 个短路错误。CAM_D2 已重新布线并通过净距复核，SWDIO 已补齐，3V3 底层铺铜保留右下局部区域。
-- `CN1`、`IDC1` 移位后，`TP_SCL`、`TP_SDA`、`TP_RST`、`TP_INT`、3V3、GND、SWCLK 和 SWDIO 的迁移引出已补入并复核。当前仍需处理 `3V3`、`SWCLK`、`NRST`、`BOOT0`、`SDRAM_CS`、`SDRAM_DQ10` 的 14 个连接错误。
+- 当前原生 DRC：最新复核为 16 个连接错误、0 个净距错误、0 个短路错误。CAM_D2 已重新布线并通过净距复核，SWDIO 临时补线已回滚，3V3 底层铺铜保留右下局部区域。
+- `CN1`、`IDC1` 移位后，`TP_SCL`、`TP_SDA`、`TP_RST`、`TP_INT`、3V3、GND、SWCLK 和 SWDIO 的迁移引出已补入并复核。当前仍需处理 `3V3`、`SWDIO`、`SWCLK`、`NRST`、`BOOT0`、`SDRAM_CS`、`SDRAM_DQ10` 的 16 个连接错误。
 - 当前没有把板卡标记为完成布线或可直接打样。
 
 ## 元器件包络复核
@@ -51,8 +51,8 @@
 
 - 元件包络碰撞：0 对。
 - 最小包络间隙：U3/U4 约 19.8795 mil（0.50 mm），未重叠但手焊余量偏紧。
-- 原生 DRC：0 个净距错误，14 个连接错误。未连接项为 3V3、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。SWDIO 已补齐。
-- 最新快照：`.easyeda/artifacts/20261225-004321-pcb_snapshot-7e92dbbd.png`。
+- 原生 DRC：0 个净距错误，16 个连接错误。未连接项为 3V3、SWDIO、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
+- 最新快照：`.easyeda/artifacts/20261225-014229-pcb_snapshot-6f9299ff.png`。
 - 当前不具备直接打板条件。
 
 
