@@ -24,7 +24,7 @@
 - 第三轮自动布线（8 passes）导入到干净 PCB，减少到 3 个未完成连接且 0 个布线违规。随后对 20-pass 临时测试做了独立运行，因耗时过长未导入，正式板未被覆盖。
 - 删除了一个靠近 `U3_80 (GPIO_D11)` 的 `SDRAM_DQ15` 过孔，消除了唯一的焊盘到过孔净距错误。
 - 清除了后续试走的 `SDRAM_CS`、`SDRAM_DQ10`、`CAM_D2` 临时线段。临时线会造成净距错误，因此不保留。
-- 当前布局快照：`.easyeda/artifacts/20261225-002259-pcb_snapshot-fdad5037.png`。
+- 当前布局快照：`.easyeda/artifacts/20261225-004321-pcb_snapshot-7e92dbbd.png`。
 - 重新引出了 `TP_SCL`、`TP_SDA`、`TP_RST`、`TP_INT` 到 CN1，并补接 CN1 的 `3V3`、GND 以及 SWCLK 的断点。
 - 补加了 GND 平面跨层连接和 CN1 到 U6 的 3V3 线束通道，随后保存、重载并重铺铜。
 - 对 `SDRAM_DQ10` 做过一次受控的底层候选路径测试。该路径虽能连通该网，但产生 25 个净距错误，已完整删除并恢复基线。
@@ -48,7 +48,7 @@
 ## 当前原生 DRC
 
 - 净距错误：0 个。
-- 连接错误：16 个叶级报告，包含 3V3、SWDIO、SWCLK、NRST、BOOT0、SDRAM_CS 和 SDRAM_DQ10 的未连接端点。CAM_D2 的净距和连接错误已清除。
+- 连接错误：14 个叶级报告，包含 3V3、SWCLK、NRST、BOOT0、SDRAM_CS 和 SDRAM_DQ10 的未连接端点。SWDIO 已通过独立过孔和底层直连补齐。CAM_D2 的净距和连接错误已清除。
 - 短路错误：0 个。
 - 当前 CAM_D2 已用底层 45°分段绕开 SDRAM_A7 过孔，并保存、重载、重铺 GND 后复核。底层 3V3 改为右下局部铺铜，未引入净距错误，但仍有 3V3 孤岛。
 - 因为仍有连接错误，PCB 目前不标记为已完成布线，也不标记为可直接打样。
@@ -61,7 +61,7 @@
 - Gerber、钻孔、BOM、贴片坐标和制造文件一致性。
 - U1 电源排针仍位于板左上区域，本轮没有改成板底向下的排针。
 - 外部电源仓实际输出电流和保护能力仍需实物测量。
-- 16 个连接错误需要在当前器件位置下重新布线，并重新运行完整 DRC。
+- 14 个连接错误需要在当前器件位置下重新布线，并重新运行完整 DRC。
 
 ## 检查调用
 
@@ -95,9 +95,15 @@
 
 - `pcb.components.list(includeBBox=true)` 成对包络检查：14 个封装，`component_collisions=[]`。
 - 最小包络间隙：U3/U4 为 19.8795 mil，约 0.50 mm。两者没有实体重叠，但对手焊和返修仍偏紧。
-- `pcb.drc.check`：Clearance Error 0，Connection Error 16。未连接网络为 3V3、SWDIO、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
+- `pcb.drc.check`：Clearance Error 0，Connection Error 14。未连接网络为 3V3、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。SWDIO 已从该列表移除。
 - `CAM_D2` 已从原路径改为避开 SDRAM_A7 过孔的底层 45°分段，当前没有净距错误。
-- 最新快照：`.easyeda/artifacts/20261225-002259-pcb_snapshot-fdad5037.png`。
+- 最新快照：`.easyeda/artifacts/20261225-004321-pcb_snapshot-7e92dbbd.png`。
 - `catalog.py --check` 已执行，报告 156 个可定位入口。
 - Feishu 文档仍未发现可安装的 `SKILL.md` 或技能包。
-- 由于仍有 16 个连接错误，当前板不能标记为可直接打板。
+- 由于仍有 14 个连接错误，当前板不能标记为可直接打板。
+
+### 试验记录
+
+- 使用当前 DSN 运行了独立 Freerouting 试算，限定时间内未生成可用 SES，未导入主板。
+- SWDIO 的两端过孔和 Bottom 直连通过保存、重载、重铺铜后复核，连接错误从 16 个叶级报告降到 14 个，且未产生净距错误。
+- 对 SWCLK、NRST、BOOT0 的临时外绕路径会引入大量净距错误，已全部删除，正式板未保留这些试验线。
