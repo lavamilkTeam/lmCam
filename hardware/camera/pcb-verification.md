@@ -17,7 +17,7 @@
 - Top：GND 铺铜
 - Inner1：GND 参考层
 - Inner2：PWR 参考层
-- Bottom：3V3 铺铜原方案已暂时移除，当前仅保留 Top GND 铺铜，以避免 CAM_D2 通道净距冲突。
+- Bottom：3V3 仅保留右下局部铺铜（x=2700–3198 mil、y=1500–2174 mil），Top 保持 GND 铺铜。
 - 目标工艺为四层 OSP。实际下单前仍须以嘉立创当日订单页的板厚、OSP 和免费活动条件为准。
 
 ## 已执行检查
@@ -52,5 +52,5 @@
 - 元件包络碰撞：0 对。
 - 最小包络间隙：U3/U4 约 19.8795 mil（0.50 mm），未重叠但手焊余量偏紧。
 - 原生 DRC：0 个净距错误，16 个连接错误。未连接项为 3V3、SWDIO、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
-- 最新快照：`.easyeda/artifacts/20261225-000455-pcb_snapshot-46fc5aba.png`。
+- 最新快照：`.easyeda/artifacts/20261225-002259-pcb_snapshot-fdad5037.png`。
 - 当前不具备直接打板条件。
