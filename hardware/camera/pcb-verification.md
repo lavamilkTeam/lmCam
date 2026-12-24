@@ -60,6 +60,8 @@
 
 - 元件包络碰撞：0 对。最新 14 个封装的成对包络检查返回 `component_collisions=[]`。
 - 最小包络间隙：U3/U4 为 19.8795 mil，约 0.505 mm。两者没有重叠，但手焊和返修余量偏紧。
-- 最新快照：`.easyeda/artifacts/20261225-010502-pcb_snapshot-ce691049.png`。
+- 最新快照：`.easyeda/artifacts/20261225-013450-pcb_snapshot-40d20831.png`。
 - 回滚 SWDIO 临时试验线后，原生 DRC 为 0 个净距错误、0 个短路错误、16 个叶级未连接报告。未连接网络为 3V3、SWDIO、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
 - 当前仍不具备直接打板条件。
+
+- 新导出的 DSN 运行 Freerouting 8-pass 试算未得到可接受的 SES，前两次迭代仍有 38 条未完成连接并有违规，结果未导入正式板。

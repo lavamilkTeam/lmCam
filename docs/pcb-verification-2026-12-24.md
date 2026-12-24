@@ -111,7 +111,9 @@
 ### 2026-12-25 元件碰撞复核更新
 
 - 最新 `pcb.components.list(includeBBox=true)` 返回 14 个封装，成对包络相交结果为 `component_collisions=[]`。
+- 最新检查仍为 14 个封装，未发现包络重叠。
 - 最小包络间隙是 U3/U4 之间 19.8795 mil，约 0.505 mm。没有重叠，但该位置手焊、清洁和返修空间偏紧，仍需按实物高度和烙铁进入方向复核。
-- 最新快照：`.easyeda/artifacts/20261225-010502-pcb_snapshot-ce691049.png`。
+- 最新快照：`.easyeda/artifacts/20261225-013450-pcb_snapshot-40d20831.png`。
 - 回滚试验线并保存、重载、重铺铜后，原生 DRC 为 0 个净距错误、0 个短路错误、16 个叶级未连接报告。未连接网络为 3V3、SWDIO、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
 - 当前不能标记为已完成布线或可直接打样。
+- 新导出的 DSN 运行 Freerouting 8-pass 试算。工具在扇出后进入 36 条未完成连接，前两次布线迭代为 38 条未完成连接并出现 2 个违规，未生成可接受的 SES，未导入主板。
