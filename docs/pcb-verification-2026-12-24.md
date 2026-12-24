@@ -1,0 +1,74 @@
+# lmCam PCB 验证记录
+
+日期：2026-12-24
+
+## 本轮输入
+
+- EasyEDA 工程：`lmPadTab‘14inch`
+- PCB 文档：`a5fb3d899ef51e8f`
+- 目标器件：STM32H743ZIT6、W9825G6KH-6、OV5640 DVP、SPI 屏幕接口、FT6336 触摸接口、推入弹出式 MicroSD、SWD、GPIO 排针
+- 板框：82.50 mm × 56.50 mm
+- U2：W9825G6KH-6，已旋转 90° 竖向放置，便于地址/数据分组走线和手工焊接
+- U6：右侧双排排针，旋转 90°，弯脚朝板外右侧
+- 铺铜：Top GND、Bottom 3V3
+
+## 已执行
+
+- 四页原理图检查。POWER、DRAM、IO、PREP 均通过，浮空引脚为 0，悬空导线为 0。
+- 原理图同步到 PCB。当前 PCB 14 个封装、179 个网络。
+- 修正旧网表中 SDRAM 与 H743 FMC 的错误映射，并重新导入 PCB。
+- 逐网核对 U2 与 U3 的 39 条 SDRAM 网络，确认每条网络均有且只有两个端点。
+- U6 从 x=2900 mil 移到 x=3100 mil。移动后保持旋转 90°，包络为 x=2996.576–3203.431 mil、y=44.999–2055.001 mil。
+- 删除铺铜后运行 Freerouting，得到一份无布线违规的 SES。导入到干净 PCB 后恢复 Top GND 与 Bottom 3V3，并重建铺铜。
+- 第二轮 SES 在干净 PCB 上叠加导入会导致重复铜线，已通过整板 rip-up 清除并恢复到单一、可读回的第一轮路由基线。
+- 第三轮自动布线（8 passes）导入到干净 PCB，减少到 3 个未完成连接且 0 个布线违规。随后对 20-pass 临时测试做了独立运行，因耗时过长未导入，正式板未被覆盖。
+- 删除了一个靠近 `U3_80 (GPIO_D11)` 的 `SDRAM_DQ15` 过孔，消除了唯一的焊盘到过孔净距错误。
+- 清除了后续试走的 `SDRAM_CS`、`SDRAM_DQ10`、`CAM_D2` 临时线段。临时线会造成净距错误，因此不保留。
+- 当前布局快照：`.easyeda/artifacts/20261224-192117-pcb_snapshot-4b4205a2.png`。
+- 对 `SDRAM_DQ10` 做过一次受控的底层候选路径测试。该路径虽能连通该网，但产生 25 个净距错误，已完整删除并恢复基线。
+- 对 U5 显示排针临时移到板左下区域做过一次完整 8-pass 自动布线实验。Freerouting 在扇出阶段超时并未生成可用 SES，实验未导入，U5 已恢复到 x=2050 mil、y=1800 mil，正式板仍保持已验证的基线布局。
+- 对 `SDRAM_DQ10` 做过多条 Bottom/Inner1/Inner2 局部候选路径测试，均会与既有总线、过孔或电源平面产生净距错误，全部删除。随后整板 rip-up 并重新导入 `/tmp/lmcam-route-mp8.ses` 恢复基线。
+- 对 U2（W9825G6KH-6）向左移动到 x=1100 mil、保持 90° 竖向的自动布线实验进行了实际运行。Freerouting 在扇出阶段持续输出零长度 Polyline 警告，未生成可用 SES，实验已停止；U2 已恢复到 x=1300 mil、y=1050 mil、旋转 90°，并重新导入已验证路由基线。
+
+## 当前原生 DRC
+
+- 净距错误：0
+- 当前连接错误：6 个 DRC 叶级报告，分别为 `SDRAM_CS`、`SDRAM_DQ10`、`CAM_D2`，每条网络各有两个未连接端点。
+- 短路错误：0 个。
+- 因为仍有连接错误，PCB 目前不标记为已完成布线，也不标记为可直接打样。
+
+## 未验证项
+
+- 真实器件实物尺寸、连接器插拔包络和外壳装配。
+- 四层板的物理介质厚度、铜厚、介电常数和阻抗。当前 Inner1、Inner2 被配置为信号参考层，物理 stackup API 没有返回有效配置。
+- 线宽、线距、3W 主干间距和时序等长。
+- Gerber、钻孔、BOM、贴片坐标和制造文件一致性。
+- U1 电源排针仍位于板左上区域，本轮没有改成板底向下的排针。
+- 外部电源仓实际输出电流和保护能力仍需实物测量。
+- 3 条剩余网络需要在明确的走线通道中完成，并重新运行完整 DRC。
+
+## 检查调用
+
+- EasyEDA `schematic.check`
+- EasyEDA `schematic.save`
+- EasyEDA `pcb.import_changes`
+- EasyEDA `pcb.component.modify`
+- EasyEDA `pcb.pour.create`
+- EasyEDA `pcb.pour.rebuild`
+- EasyEDA `pcb.drc.check`
+- EasyEDA `pcb.outline.get`
+- EasyEDA `pcb.snapshot`
+- EasyEDA `pcb.export.dsn`
+- EasyEDA `pcb.import_autoroute`
+- EasyEDA `pcb.route.rip_up`
+- EasyEDA `pcb.route.delete`
+- EasyEDA `pcb.save`
+- Freerouting 8-pass 临时路由测试（已导入）
+- Freerouting 20-pass 临时路由测试（未导入，因运行时间过长中止）
+- 三条残网拆线后的 12-pass 临时路由测试在扇出阶段长时间无结果，未导入；随后已用已验证的 8-pass SES 完整恢复并重新检查。
+
+## 外部资料检查
+
+- Feishu 文档 `O9rNdezCPo3pZFxCap0cxIzNnuf` 已检查。页面是资料/案例展示页，没有发现可安装的 `SKILL.md` 或技能包，因此没有虚构安装结果。
+- PCB 技能目录校验已执行，报告 156 个入口可定位。
+- EasyEDA `system.page_reload`
