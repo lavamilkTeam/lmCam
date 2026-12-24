@@ -141,3 +141,13 @@
 - `pcb snapshot` 最新快照为 `.easyeda/artifacts/20261225-052537-pcb_snapshot-d4b04698.png`。
 - `pcb stackup show` 读到 4 个铜层，但 `Inner1 GND Reference` 和 `Inner2 PWR Reference` 的类型仍为 `SIGNAL`。名称不能替代实体平面叠层验证。
 - 两条长距离补线试验均因进入既有总线密集区而新增净距错误，已删除试验线并恢复正式板。正式板没有保留试验铜。
+
+## 2026-12-25 05:41 元器件碰撞复核
+
+- 已回退 SDRAM_CS 长距离试布线，正式板保存、重载并重建铺铜后回到基线。
+- 14 个封装的渲染包络两两检查为 0 对重叠或相切，跨封装焊盘相交为 0 对。
+- 最近包络间隙为 U3/U4 的 19.8795 mil，约 0.505 mm。没有实体碰撞，但此处手焊和返修余量偏紧，仍需按实物高度、烙铁进入方向和清洁空间复核。
+- 原生 `pcb drc` 当前为 4 个 Connection Error，涉及 `SDRAM_CS` 和 `SDRAM_DQ10`。没有新增净距错误。
+- `pcb check` 当前为 9 个 ERROR、245 个 WARN。主要未闭环项包括悬空铜端、锐角/自由角、3W 耦合、单层信号过孔、去耦距离和丝印问题。
+- `pcb layout-lint` 为 0 对包络重叠、0 个越界和 1395 个飞线交叉，`layout-score` 为 68.6/100。
+- 最新快照为 `.easyeda/artifacts/20261225-054119-pcb_snapshot-95022628.png`。当前不能标记为可直接打板。
