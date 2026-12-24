@@ -10,7 +10,7 @@
 - 板框：82.50 mm × 56.50 mm
 - U2：W9825G6KH-6，已旋转 90° 竖向放置，便于地址/数据分组走线和手工焊接
 - U6：右侧双排排针，旋转 90°，弯脚朝板外右侧
-- 铺铜：Top GND、Bottom 3V3
+- 铺铜：Top GND。Bottom 3V3 原铺铜已移除，以给 CAM_D2 保留无冲突通道，3V3 连接需补线后再决定是否恢复分区铺铜。
 
 ## 已执行
 
@@ -24,7 +24,7 @@
 - 第三轮自动布线（8 passes）导入到干净 PCB，减少到 3 个未完成连接且 0 个布线违规。随后对 20-pass 临时测试做了独立运行，因耗时过长未导入，正式板未被覆盖。
 - 删除了一个靠近 `U3_80 (GPIO_D11)` 的 `SDRAM_DQ15` 过孔，消除了唯一的焊盘到过孔净距错误。
 - 清除了后续试走的 `SDRAM_CS`、`SDRAM_DQ10`、`CAM_D2` 临时线段。临时线会造成净距错误，因此不保留。
-- 当前布局快照：`.easyeda/artifacts/20261224-232222-pcb_snapshot-97fb92ba.png`。
+- 当前布局快照：`.easyeda/artifacts/20261225-000455-pcb_snapshot-46fc5aba.png`。
 - 重新引出了 `TP_SCL`、`TP_SDA`、`TP_RST`、`TP_INT` 到 CN1，并补接 CN1 的 `3V3`、GND 以及 SWCLK 的断点。
 - 补加了 GND 平面跨层连接和 CN1 到 U6 的 3V3 线束通道，随后保存、重载并重铺铜。
 - 对 `SDRAM_DQ10` 做过一次受控的底层候选路径测试。该路径虽能连通该网，但产生 25 个净距错误，已完整删除并恢复基线。
@@ -48,9 +48,9 @@
 ## 当前原生 DRC
 
 - 净距错误：0 个。
-- 连接错误：26 个叶级报告，包含 GND、3V3、TP_SCL、TP_SDA、TP_RST、TP_INT、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10 和 CAM_D2 的未连接端点。
+- 连接错误：16 个叶级报告，包含 3V3、SWDIO、SWCLK、NRST、BOOT0、SDRAM_CS 和 SDRAM_DQ10 的未连接端点。CAM_D2 的净距和连接错误已清除。
 - 短路错误：0 个。
-- 当前导入的是可读回的旧路由基线。由于 CN1、IDC1 已在路由生成后移位，部分旧铜线仍指向移位前坐标，不能把 DRC 的 0 个净距错误误解为布线完成。
+- 当前 CAM_D2 已用底层 45°分段绕开 SDRAM_A7 过孔，并保存、重载、重铺 GND 后复核。底层 3V3 铺铜为避免与 CAM_D2 冲突暂时移除。
 - 因为仍有连接错误，PCB 目前不标记为已完成布线，也不标记为可直接打样。
 
 ## 未验证项
@@ -61,7 +61,7 @@
 - Gerber、钻孔、BOM、贴片坐标和制造文件一致性。
 - U1 电源排针仍位于板左上区域，本轮没有改成板底向下的排针。
 - 外部电源仓实际输出电流和保护能力仍需实物测量。
-- 26 个连接错误需要在当前器件位置下重新布线，并重新运行完整 DRC。
+- 16 个连接错误需要在当前器件位置下重新布线，并重新运行完整 DRC。
 
 ## 检查调用
 
@@ -89,3 +89,15 @@
 - Feishu 文档 `O9rNdezCPo3pZFxCap0cxIzNnuf` 已检查。页面是资料/案例展示页，没有发现可安装的 `SKILL.md` 或技能包，因此没有虚构安装结果。
 - PCB 技能目录校验已执行，报告 156 个入口可定位。
 - EasyEDA `system.page_reload`
+
+
+## 2026-12-25 最新复核
+
+- `pcb.components.list(includeBBox=true)` 成对包络检查：14 个封装，`component_collisions=[]`。
+- 最小包络间隙：U3/U4 为 19.8795 mil，约 0.50 mm。两者没有实体重叠，但对手焊和返修仍偏紧。
+- `pcb.drc.check`：Clearance Error 0，Connection Error 16。未连接网络为 3V3、SWDIO、SWCLK、NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
+- `CAM_D2` 已从原路径改为避开 SDRAM_A7 过孔的底层 45°分段，当前没有净距错误。
+- 最新快照：`.easyeda/artifacts/20261225-000455-pcb_snapshot-46fc5aba.png`。
+- `catalog.py --check` 已执行，报告 156 个可定位入口。
+- Feishu 文档仍未发现可安装的 `SKILL.md` 或技能包。
+- 由于仍有 16 个连接错误，当前板不能标记为可直接打板。
