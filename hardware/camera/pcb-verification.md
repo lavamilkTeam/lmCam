@@ -73,3 +73,13 @@
 - 回滚误删的 GPIO、SWCLK 试验段后，原生 DRC 为 0 个净距错误、0 个短路错误、8 个连接错误。当前未连接端点属于 NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
 - 最新快照：`.easyeda/artifacts/20261225-024103-pcb_snapshot-3909acc8.png`。
 - 当前仍不能标记为已完成布线或可直接打样。
+
+## 2026-12-25 02:59 元器件碰撞复核
+
+- 使用 EasyEDA `pcb.components.list` 的 `includeBBox=true` 读取 14 个封装渲染包络，并进行两两相交/相切检查。
+- 元器件包络相交或相切：0 对。
+- 最近包络间隙：U3（STM32H743ZIT6）与 U4（OV5640 排针）之间 19.8795 mil，约 0.505 mm。没有碰撞，但手焊、清洁和返修余量偏紧，仍需按实际连接器尾壳和器件高度试装。
+- 板框中心线尺寸为 3248.0315 mil × 2224.4094 mil，约 82.50 mm × 56.50 mm。当前封装包络均落在板框内。
+- 原生 `pcb.drc.check`：0 个净距错误、0 个短路错误、8 个连接错误。未连接端点为 NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
+- 最新快照：`.easyeda/artifacts/20261225-025943-pcb_snapshot-92264aa8.png`。
+- 当前仍不能标记为已完成布线或可直接打样。
