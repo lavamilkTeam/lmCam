@@ -83,3 +83,11 @@
 - 原生 `pcb.drc.check`：0 个净距错误、0 个短路错误、8 个连接错误。未连接端点为 NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
 - 最新快照：`.easyeda/artifacts/20261225-025943-pcb_snapshot-92264aa8.png`。
 - 当前仍不能标记为已完成布线或可直接打样。
+
+## 2026-12-25 03:20 恢复后复核
+
+- 之前的自动布线试算未导入正式板。为核对当前状态，已从已保存的 02:43 基线路由快照恢复 1539 条导线和 240 个过孔，保存、重载并重铺铜。
+- `pcb.drc.check` 结果为 0 个净距错误、0 个短路错误、8 个连接错误。未连接端点为 NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
+- `pcb.components.list(includeBBox=true)` 重新读取 14 个封装，包络相交/相切为 0 对。
+- 最近包络间隙仍为 U3/U4 的 19.8795 mil，约 0.505 mm。没有器件碰撞，但手焊和返修空间偏紧。
+- 最新快照：`.easyeda/artifacts/20261225-032033-pcb_snapshot-ce309a33.png`。
