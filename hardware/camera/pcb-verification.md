@@ -65,3 +65,11 @@
 - 当前仍不具备直接打板条件。
 
 - 新导出的 DSN 运行 Freerouting 8-pass 试算未得到可接受的 SES，前两次迭代仍有 38 条未完成连接并有违规，结果未导入正式板。
+
+## 2026-12-25 02:41 最新复核
+
+- `pcb.components.list(includeBBox=true)` 返回 14 个封装，成对包络相交结果仍为 0 对。
+- 最小包络间隙为 U3/U4 之间 19.8795 mil，约 0.505 mm。没有封装重叠，但该位置手焊和返修空间偏紧。
+- 回滚误删的 GPIO、SWCLK 试验段后，原生 DRC 为 0 个净距错误、0 个短路错误、8 个连接错误。当前未连接端点属于 NRST、BOOT0、SDRAM_CS、SDRAM_DQ10。
+- 最新快照：`.easyeda/artifacts/20261225-024103-pcb_snapshot-3909acc8.png`。
+- 当前仍不能标记为已完成布线或可直接打样。
