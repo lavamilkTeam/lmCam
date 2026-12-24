@@ -179,3 +179,5 @@
 - NRST 路径已由 `pcb net-path` 证明从 IDC1.6 到 U3.25，BOOT0 修复保留在正式板。
 - 原生 `pcb drc` 为 6 个 Connection Error，涉及 GND、SDRAM_CS 和 SDRAM_DQ10。`pcb check` 为 9 个 ERROR，主要是铜线/过孔与焊盘的自定义净距错误，另有 237 个 WARN。
 - 继续保留 Freerouting 试算为未导入副本。未执行通过的原生 DRC、制造导出和实物试装不能标记为已完成。
+- `pcb layout-lint` 复核为 0 对包络重叠、0 个越界、1395 个飞线交叉，`layout-score` 为 68.6/100。碰撞检查通过不代表布线拥堵和去耦布局通过。
+- `pcb stackup show` 读到四个铜层，但 Inner1/Inner2 的类型仍是 SIGNAL。名称中的 GND/PWR Reference 不能替代实体平面叠层验证。

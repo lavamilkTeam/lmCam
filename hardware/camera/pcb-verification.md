@@ -59,6 +59,8 @@
 - 原生 `pcb drc` 当前仍为 6 个 Connection Error，涉及 GND、SDRAM_CS 和 SDRAM_DQ10。`pcb check` 仍报告 9 个自定义 clearance error，另有大量 3W、锐角、悬空端和去耦距离警告。
 - 新增的 IDC1.5 到 IDC1.7 同网短接可被 `pcb net-path` 证明，但未消除原生 GND 连接错误，不能视为已完成的 GND 回路。
 - 最新快照为 `.easyeda/artifacts/20261225-045204-pcb_snapshot-258384ad.png`。当前不能标记为可直接打板。
+- `pcb layout-lint` 给出 0 对包络重叠、0 个越界和 1395 个飞线交叉，布局评分为 68.6/100。这个评分说明元件本体未碰撞，但信号拥堵和去耦位置仍需要重排。
+- `pcb stackup show` 读到 4 个铜层。Inner1/Inner2 当前仍标为 SIGNAL，虽然名称带有 GND/PWR Reference，不能把名称当成已验证的实体平面叠层。
 
 ## 2026-12-25 04:41 自动布线副本恢复记录
 
