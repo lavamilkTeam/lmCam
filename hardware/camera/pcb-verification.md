@@ -25,8 +25,8 @@
 - POWER、DRAM、IO、PREP 原理图检查通过，浮空引脚 0，悬空导线 0。
 - 39 条 SDRAM 网络逐网核对，每条均有 U2 和 U3 两个端点。
 - 8-pass Freerouting 结果已恢复到 PCB，保存并重载后运行原生 `pcb.drc.check`。
-- 当前原生 DRC：24 个连接错误，0 个净距错误，0 个短路错误。
-- `CN1`、`IDC1` 移位后，触摸、电源和调试连接器需要重新引出。`SWDIO` 已补入分段引出，`SWCLK` 仍被原生 DRC 列为未连接。`TP_SCL`、`TP_SDA`、`TP_RST`、`TP_INT`、3V3、NRST、BOOT0 以及原有 `SDRAM_CS`、`SDRAM_DQ10`、`CAM_D2` 仍需完成连接。
+- 当前原生 DRC：8 个连接错误、15 个净距错误、0 个短路错误。
+- `CN1`、`IDC1` 移位后，`TP_SCL`、`TP_SDA`、`TP_RST`、`TP_INT`、3V3、GND、SWCLK 和 SWDIO 的迁移引出已补入并复核。当前仍需处理 `NRST`、`SDRAM_CS`、`SDRAM_DQ10`、`CAM_D2`，以及触摸扩展线与既有过孔的净距冲突。
 - 当前没有把板卡标记为完成布线或可直接打样。
 
 ## 元器件包络复核
