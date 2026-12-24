@@ -1,0 +1,22 @@
+# Build output
+build/
+out/
+dist/
+output/
+
+# Local tools and editor state
+.tools/
+.easyeda/
+.tmp/
+tmp/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+!.env.example
