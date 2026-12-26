@@ -1,0 +1,5 @@
+device STMicroelectronics/cmsis-device-h7 v1.10.7 8f922cdc7cc6de2344e75ddd657889f4ff761790
+hal STMicroelectronics/stm32h7xx-hal-driver v1.11.6 a1996eed9172b59887bafaaa0ea1816ea14d48b5
+ov STMicroelectronics/stm32-ov5640 v4.0.3 52c727ac10a427fe7a400d3a4783adc814ee075e
+tinyusb hathach/tinyusb 0.20.0 3af1bec1a9161ee8dec29487831f7ac7ade9e189
+cmsis ARM-software/CMSIS_5 5.9.0 2b7495b8535bdcb306dac29b9ded4cfb679d7e5c

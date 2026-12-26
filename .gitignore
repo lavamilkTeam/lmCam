@@ -20,3 +20,10 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Local document locks and downloaded SDKs
+.~lock.*#
+/firmware/.deps/
+
+# Python host-side checks
+__pycache__/

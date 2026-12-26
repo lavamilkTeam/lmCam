@@ -1,16 +1,26 @@
-# lmCam 开发资料
+# lmCam 1226DEV1A · 设计资料
 
-这里的 PDF 是根据用户提供的图片和已确认参数整理的中性工程资料。它们去除了电商页面、商家名称、价格和水印，不替代芯片或模块厂商的原始规格书。
+原工程中保留一块 H743 相机板。设计已走线并回读，原生 DRC 为零项。**高速 SD、屏幕配合、模组电平和整机供电仍要验证**，投板前先读 [核对记录](verification.md)。
 
-- [显示与触摸模块](lmCam-display-development-datasheet.pdf)
-- [外置电源模块](lmCam-power-module-development-datasheet.pdf)
-- [OV5640 摄像头开发说明](lmCam-ov5640-development-notes.pdf)
-- [H743 OV5640 主板阶段核对](../hardware/camera/pcb-verification.md)
+## 看图和接线
 
-`assets/` 保存用于文档的中性示意图。显示连接器第 11、12 脚、电源模块额定电流、摄像头模块电源和 RAW 输出能力仍需用实物或完整规格书确认。
+| 文件 | 用法 |
+| --- | --- |
+| [装配与铜层图册](layout.pdf) | 第 1、2 页为正反面，第 3～6 页为 L1～L4，末页按 100% 打印并核准 50 mm 标尺 |
+| [六页 A5 原理图](schematic.pdf) | 电源、SDRAM、主控接口、显示与扩展、采集与外设、ESP32 |
+| [接线与装配说明](board.md) · [逐针接口表](pinout.csv) | 供电、USB、SWD、底面相机、左右弯针与可省略的装配组 |
+| [装配空间与 STEP](../3d/README.md) | 天线缺口、机壳固定孔、镜头朝向、屏幕和两条排线的试装基准 |
+| [单片机固件](../firmware/README.md) | DCMI 采集和 USB FS UVC 测试程序 |
 
-## PCB 规范入口
+## 采购与复核
 
-- [用户提供的 268 条 PCB 设计规范原文](pcb-design-rules-268.txt)
+- [物料表](bom.csv) 列出 31 个立创编号、默认和精简用量、分组位号与分仓库存时间。国内库存为查询时的记录。
+- [元件位置](placement.csv) 是 EDA 原点、安装面与角度。[焊盘表](terminals.csv) 逐个列出实际焊盘，含重复的模组接地焊盘。坐标从顶面看，原点在板框左下，单位 mm。贴片机中心和底面旋转约定需要另行核对。
+- [端到端长度](paths.csv) 覆盖 167 个非电源网络的 211 条分支路径。估算方法、过孔计数、原生检查、风险及首板验证见 [核对记录](verification.md) 和 [四层 OSP 目标](jlc-4layer-osp-design-target.md)。
+- [设计要求原文](pcb-design-rules-268.txt) · [CLI 操作约定](eda-cli-only-policy.md)。图册、STEP、BOM 和表格仅供复核，生产时须从同一版原工程生成并核对制板文件。
 
-这份文本保持原始内容，PCB 任务同时受本机 `pcb-routing-standards` 和项目 `AGENTS.md` 约束。
+## 模块资料
+
+[显示与电容触摸](display.pdf) · [可编辑源稿](display.typ) · [泰宇 OV5640](ov5640.pdf) · [可编辑源稿](ov5640.typ) · [摄像头开发笔记](lmCam-ov5640-development-notes.pdf) · [双 18650 外置电源仓](lmCam-power-module-development-datasheet.pdf)
+
+模块图由用户提供的尺寸和照片整理。触摸采用左出线图 A。液晶 11 脚接 RST，12 脚接 GND。背光独立引出，等待额定电流和电压。

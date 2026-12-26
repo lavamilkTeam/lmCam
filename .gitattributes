@@ -1,0 +1,3 @@
+# Preserve exported documents and CAD exchange files byte for byte.
+*.pdf binary
+*.step binary
