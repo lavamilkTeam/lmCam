@@ -200,6 +200,10 @@ def check_lengths(nets):
         copper, changes = float(row["路径平面长度 mm"]), int(row["换层次数"])
         require(copper > 0 and changes >= 0 and isfinite(length), f"{n}: invalid geometry")
         require(abs(length - copper - 1.6 * changes) < .0002, f"{n}: inconsistent length")
+        if n in {"USB_DP", "USB_DM"}:
+            require(changes == 0 and int(row["整网过孔数"]) == 0, f"{n}: USB pair via")
+        if n in {"ESP_SCK", "ESP_MOSI", "ESP_MISO"} and b.startswith("U7."):
+            require(a.startswith("U3.") and changes == 0, f"{n}: check direct SPI path")
         paths[n, b] = length
     for n, pins in targets.items():
         require({starts[n]} | {b for name, b in paths if name == n} == pins, f"{n}: missing pad")
@@ -211,6 +215,8 @@ def check_lengths(nets):
         require(max(values) - min(values) <= tolerance, f"spread exceeded for {part}/{pattern}")
 
     match("USB_D[MP]", "U6", 2, .001)
+    # Only the MCU-to-module routes are matched. R26-R28 are expansion taps.
+    match("ESP_(SCK|MOSI|MISO)", "U7", 3, .01)
     match("SD_(CMD|CLK|D[0-3])", "SIM1", 6, .01)
     match("SDRAM_DQ[0-7]", "U2", 8, .01)
     match("SDRAM_DQ([89]|1[0-5])", "U2", 8, .01)
