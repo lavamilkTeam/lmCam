@@ -1,6 +1,7 @@
 """lmCam 1226DEV1A mechanical envelopes. Run with FreeCAD's Python modules."""
 from __future__ import annotations
 
+import argparse
 import csv
 import math
 from dataclasses import dataclass
@@ -14,13 +15,28 @@ ROOT = Path(__file__).resolve().parent
 THICKNESS = 1.6
 OUTLINE = [(0, 0), (0, 83.9978), (30.734, 83.9978), (30.734, 77.5462),
            (81.026, 77.5462), (81.026, 83.9978), (91.44, 83.9978), (91.44, 0)]
-MOUNTS = [(7.874, 25.6794), (81.153, 3.9624), (37.592, 74.1426), (78.994, 72.898)]
+MOUNTS = [(7.874, 25.6794), (81.153, 3.9624), (38.3032, 73.4822), (78.994, 72.898)]
 CAM_MOUNTS = [(8.4978, 35.0532), (32.4978, 35.0532)]
 LOCATORS = [(4.9814, 56.8803, 1.6253), (4.9814, 81.0801, 1.6253),
             (1.1819, 3.3274, 1.0254), (7.1818, 3.3274, 1.0254),
             (78.094, 65.278, .6), (79.894, 65.278, .6)]
 # Nominal mating geometry only, never a drill file.
 THROUGH = {"J2": .8, "J1": 1.02, "IDC1": 1.02, "U6": 1.02, "U1": 1.0, "U4": 1.02}
+SCREEN_Z = 4.2
+CONTACT_Z = .45
+INSERTION = 1.30
+MOUTH_OFFSET = 1.80
+LCD_TAIL = 19.0
+STIFFENER = 8.0
+RELIEF = 1.0  # Leave a straight section on both sides of the flexible span.
+TP_CONTACT = 3.7
+TP_WIDTH = 3.5
+GLASS_WIDTH = 57.59
+GLASS_HEIGHT = 41.59
+GLASS_Z = 2.5  # Backlight thickness, also the assumed touch tail exit height above LCD.
+LCD_OFFSET = 1.92
+LCD_TO_GLASS = 1.6
+BL_WIDTH = 47.8
 V = App.Vector
 
 
@@ -48,7 +64,7 @@ def _parts():
     for row in _rows("terminals.csv"):
         if row["位号"] in pins:
             pins[row["位号"]].append((float(row["X (mm)"]), float(row["Y (mm)"])))
-    if len(parts) != 97 or sum(map(len, pins.values())) != 120:
+    if len(parts) != 102 or sum(map(len, pins.values())) != 120:
         raise ValueError("The footprint set no longer matches revision 1226DEV1A")
     return parts, pins
 
@@ -142,8 +158,8 @@ def _radio(c):
 
 def _fpc(c):
     width = 8.2 if c.ref == "U5" else 5.15
-    case = _block(c.x + .2, c.y, 0, 3.15, width, 1.05)
-    opening = _block(c.x + 1.1, c.y, .25, 2, width - 1.5, .34)
+    case = _block(c.x + MOUTH_OFFSET - 1.6, c.y, 0, 3.2, width, 1.05)
+    opening = _block(c.x + 1.1, c.y, CONTACT_Z - .17, 2, width - 1.5, .34)
     return case.cut(opening)
 
 
@@ -167,6 +183,7 @@ def _device(c, pins):
                                   _disc(c.x, c.y, 1.5, 1.9, 1.0)])
     cases = {"U3": (20, 20, 1.6), "U2": (22.22, 10.16, 1.2), "U8": (3, 1.7, 1.45),
              "D1": (1.7, 1.3, 1.25), "D2": (2.9, 1.6, 1.45), "D3": (2.9, 1.6, 1.45),
+             "Q1": (2.9, 1.6, 1.45),
              "X1": (2.5, 2, .75), "C": (2, 1.25, 1.35), "R": (2, 1.25, .6)}
     key = c.ref[0] if c.ref[0] in "CR" else c.ref
     dx, dy, dz = cases[key]
@@ -188,11 +205,63 @@ def _camera(c):
     return Part.Compound([panel, header, lens])
 
 
-def _display(c, bottom):
-    # Projected module boundary, assuming centered optics and left exit.
-    x, y = c.x + 43.6, c.y + 1.92
-    glass = _block(x, y, bottom + 2.5, 57.59, 41.59, 1.5)
-    backlight = _block(x - 1.6, y, bottom, 47.8, 34.6, 2.5)
+def _bend(length, rise):
+    """Two opposite circular arcs with horizontal tangents at both ends."""
+    if not 0 < rise < length * 2 / math.pi:
+        raise ValueError("No monotone S bend fits between the flat sections")
+    lo, hi = 0., math.pi / 2
+    for _ in range(55):
+        theta = (hi + lo) / 2
+        if length * (1 - math.cos(theta)) < rise * theta:
+            lo = theta
+        else:
+            hi = theta
+    radius = length / (2 * theta)
+    return radius, theta, 2 * radius * math.sin(theta)
+
+
+def _lcd_geometry(c, bottom, length=LCD_TAIL):
+    tip = c.x + MOUTH_OFFSET - INSERTION
+    radius, theta, span = _bend(length - STIFFENER - 2 * RELIEF, bottom - CONTACT_Z)
+    start = tip + STIFFENER + RELIEF
+    return tip, start, start + span + RELIEF, radius, theta
+
+
+def _lcd_tail(c, bottom, length=LCD_TAIL):
+    # Only the central 6.5 mm of the ribbon. Branches and ICs are not dimensioned.
+    tip, start, root, radius, angle = _lcd_geometry(c, bottom, length)
+    y = c.y - 3.25
+    end = root - RELIEF
+
+    def section(x, z, d, phi, offset):
+        r = radius - d * offset
+        return V(x + d * r * math.sin(phi), y, z + d * (radius - r * math.cos(phi)))
+
+    def arc(x, z, sign, offset, reverse):
+        angles = (0., angle / 2, angle)
+        if reverse:
+            angles = angles[::-1]
+        return Part.Arc(*(section(x, z, sign, a, offset) for a in angles)).toShape()
+
+    # Nominal 0.15 mm flex and 0.30 mm reinforced contact. Use exact arc faces.
+    t = .075
+    edges = [arc(start, CONTACT_Z, 1, t, False), arc(end, bottom, -1, t, True),
+             Part.makeLine(V(end, y, bottom + t), V(end, y, bottom - t)),
+             arc(end, bottom, -1, -t, False), arc(start, CONTACT_Z, 1, -t, True),
+             Part.makeLine(V(start, y, CONTACT_Z - t), V(start, y, CONTACT_Z + t))]
+    bend = Part.Face(Part.Wire(edges)).extrude(V(0, 6.5, 0))
+    flat = _block(tip + STIFFENER / 2, c.y, CONTACT_Z - .15, STIFFENER, 6.5, .30)
+    front = _block(start - RELIEF / 2, c.y, CONTACT_Z - t, RELIEF, 6.5, 2 * t)
+    back = _block(end + RELIEF / 2, c.y, bottom - t, RELIEF, 6.5, 2 * t)
+    return flat.fuse(front).fuse(bend).fuse(back).removeSplitter()
+
+
+def _display(c, bottom, length=LCD_TAIL):
+    # Let the root follow the measured ribbon length. Do not stretch the cable.
+    root = _lcd_geometry(c, bottom, length)[2]
+    x, y = root + BL_WIDTH / 2 + LCD_TO_GLASS, c.y + LCD_OFFSET
+    glass = _block(x, y, bottom + GLASS_Z, GLASS_WIDTH, GLASS_HEIGHT, 1.5)
+    backlight = _block(x - LCD_TO_GLASS, y, bottom, BL_WIDTH, 34.6, GLASS_Z)
     return Part.Compound([glass, backlight])
 
 
@@ -202,6 +271,11 @@ def _assembly(parts, pins, screen):
         yield c.ref, _device(c, pins)
     yield "OV5640_envelope", _camera(parts["U4"])
     yield "LCD_TP_envelope", _display(parts["U5"], screen)
+    yield "LCD_tail", _lcd_tail(parts["U5"], screen)
+    touch = parts["CN1"]
+    x_tip = touch.x + MOUTH_OFFSET - INSERTION
+    yield "TP_contact_only", _block(x_tip + TP_CONTACT / 2, touch.y, CONTACT_Z - .15,
+                                    TP_CONTACT, TP_WIDTH, .30)
     for i, (x, y) in enumerate(MOUNTS + CAM_MOUNTS):
         yield f"Head_{i}", _disc(x, y, 0, 5.0, 1.2)
         if i >= len(MOUNTS):
@@ -251,11 +325,48 @@ def _write(bodies, path):
     print(f"{path.name}: {len(bodies)} objects, {expected_solids} solids, {volume:.2f} mm3")
 
 
+def _touch_limits(c, glass_left, bottom):
+    """Lower bounds, not a proposed path through the unknown touch IC island."""
+    dx = glass_left - (c.x + MOUTH_OFFSET - INSERTION)
+    dz = bottom + GLASS_Z - CONTACT_Z
+    flat = TP_CONTACT + 2 * RELIEF
+    if dx <= flat or dz <= 0:
+        raise ValueError("Touch contact and straight relief do not fit")
+    return math.hypot(dx, dz), flat + math.hypot(dx - flat, dz)
+
+
+def _screen_sweep(parts, bodies):
+    """Check movable-screen combinations, leaving the nominal STEP untouched."""
+    tp, lcd = parts["CN1"], parts["U5"]
+    # In the clockwise landscape orientation glass drawing A puts pin 1 at the top.
+    target = 25.73 + TP_WIDTH / 2 - GLASS_HEIGHT / 2 + LCD_OFFSET
+    print(f"CN1-U5 spacing {tp.y - lcd.y:.4f}, drawing A {target:.4f} mm")
+    print("LCD_z tail_L glass_left R_LCD  LCD_to_H5 screen_to_U3 TP_chord TP_with_flats  [mm]")
+    for z in (SCREEN_Z - .2, SCREEN_Z, SCREEN_Z + .2):
+        for length in (LCD_TAIL - .3, LCD_TAIL, LCD_TAIL + .3):
+            tail = _lcd_tail(lcd, z, length)
+            screen = _display(lcd, z, length)
+            _verify(dict(bodies, LCD_tail=tail, LCD_TP_envelope=screen))
+            left = screen.BoundBox.XMin
+            radius = _lcd_geometry(lcd, z, length)[3]
+            limits = _touch_limits(tp, left, z)
+            values = (z, length, left, radius, tail.distToShape(bodies["Head_5"])[0],
+                      screen.distToShape(bodies["U3"])[0], *limits)
+            print(" ".join(f"{v:8.3f}" for v in values))
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-fit", action="store_true",
+                        help="check display variants in memory without writing STEP")
+    args = parser.parse_args()
     parts, pins = _parts()
-    bodies = dict(_assembly(parts, pins, screen=4.5))
+    bodies = dict(_assembly(parts, pins, screen=SCREEN_Z))
     _verify(bodies)
-    _write(bodies, ROOT / "lmCam-fit.step")
+    if args.check_fit:
+        _screen_sweep(parts, bodies)
+    else:
+        _write(bodies, ROOT / "lmCam-fit.step")
 
 
 if __name__ == "__main__":

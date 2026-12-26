@@ -17,12 +17,19 @@ def symbols(nm, elf):
     for row in rows.splitlines():
         fields = row.split()
         if len(fields) == 4:
+            if fields[3] == "dcd_deinit":
+                assert fields[2] == "T", "USB controller teardown still uses a weak stub"
             result[fields[3]] = (int(fields[0], 16), int(fields[1], 16))
     return result
 
 
-def check_vectors(image, syms):
+def check_vectors(image, syms, pattern):
     assert struct.unpack_from("<I", image)[0] == 0x20020000
+    assert "dcd_deinit" in syms
+    for name in ("HAL_DCMI_Init", "HAL_I2C_Init", "OV5640_ReadID"):
+        assert (name in syms) == (not pattern), name
+    assert (b"lmCam H743 USB TEST\0" in image) == pattern
+    assert (b"lmCam H743 OV5640\0" in image) == (not pattern)
     for index, name in [
         (1, "Reset_Handler"),
         (15, "SysTick_Handler"),
@@ -32,6 +39,8 @@ def check_vectors(image, syms):
     ]:
         actual = struct.unpack_from("<I", image, 4 * index)[0]
         assert actual == syms[name][0] | 1, name
+        unused = pattern and name in ("DMA2_Stream1_IRQHandler", "DCMI_IRQHandler")
+        assert (syms[name][0] == syms["Default_Handler"][0]) == unused, name
     address, size = syms["frames"]
     assert address % 32 == 0 and size == 2 * FRAME_BYTES
     assert AXI <= address and address + size <= AXI + 512 * 1024
@@ -59,17 +68,17 @@ def check_video(config):
     assert capacity <= 1023 and (capacity - 2) * (INTERVAL // 10000) >= FRAME_BYTES
 
 
-def main(nm, base):
+def main(nm, base, pattern):
     if not __debug__:
         raise SystemExit("Image checks require Python assertions")
     syms = symbols(nm, base.with_suffix(".elf"))
     image = base.with_suffix(".bin").read_bytes()
-    check_vectors(image, syms)
+    check_vectors(image, syms, pattern)
     start, size = syms["configuration"]
     assert FLASH <= start and start + size <= FLASH + len(image)
     check_video(image[start - FLASH:start - FLASH + size])
-    print("image checks passed: vectors, AXI DMA buffers, UVC descriptors")
+    print(base.name, "checks passed: vectors, USB teardown, AXI buffers, UVC descriptors")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], Path(sys.argv[2]))
+    main(sys.argv[1], Path(sys.argv[2]), "--pattern" in sys.argv[3:])

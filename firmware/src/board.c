@@ -1,5 +1,6 @@
 #include "lmcam/board.h"
 #include "stm32h7xx_hal.h"
+#include "device/dcd.h"
 
 static bool clock_start(void)
 {
@@ -71,5 +72,19 @@ uint32_t board_millis(void) { return HAL_GetTick(); }
 
 bool board_host_present(void)
 {
-    return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_13) == GPIO_PIN_SET;
+    // Q1 pulls USB_DET_N low on VBUS. R10 pulls it to board VDD when unplugged.
+    return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_13) == GPIO_PIN_RESET;
+}
+
+// TinyUSB 0.20.0's DWC2 driver leaves this hook to the board. The weak
+// fallback aborts deinit after disconnecting and disabling the IRQ.
+bool dcd_deinit(uint8_t rhport)
+{
+    if (rhport != 0) return false;
+    __HAL_RCC_USB2_OTG_FS_FORCE_RESET();
+    __DSB();
+    __HAL_RCC_USB2_OTG_FS_RELEASE_RESET();
+    __DSB();
+    NVIC_ClearPendingIRQ(OTG_FS_IRQn);
+    return true;
 }

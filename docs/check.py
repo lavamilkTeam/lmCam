@@ -11,7 +11,10 @@ import re
 
 DOCS = Path(__file__).resolve().parent
 ROOT = DOCS.parent
-GROUPS = {"原板": 67, "麦克风": 16, "无线": 6, "J2 扩展": 6, "UART 选装": 2}
+GROUPS = {"原板": 72, "麦克风": 16, "无线": 6, "J2 扩展": 6, "UART 选装": 2}
+
+
+DNP = {f"R{i}" for i in range(24, 31)}
 
 
 def require(condition, message):
@@ -29,14 +32,23 @@ def table(name, size):
 
 
 def check_bom():
-    parts = {r["位号"]: r for r in table("placement", 97)}
+    parts = {r["位号"]: r for r in table("placement", 102)}
     require(Counter(p["装配组"] for p in parts.values()) == GROUPS, "assembly groups changed")
     bottom = {k for k, p in parts.items() if p["安装面"] == "BOTTOM"}
-    require(bottom == {"U4", "R24", "R25", "R26", "R27", "R28"}, "wrong mounting side")
+    require(bottom == {"U4", "C16", "C32", "C38", "C50", "R2", "R13", "R15",
+                       "R24", "R25", "R26", "R27", "R28"}, "wrong mounting side")
+    require(parts["Q1"]["立创编号"] == "C8545", "Q1: recheck G/S/D before substituting")
+    # D1 has pin 1 on ground. A unidirectional part could clamp the mic bias.
+    require(parts["D1"]["立创编号"] == "C7472904", "D1: verify bidirectional TVS")
+    # A steering array with a shared VBUS rail can feed D+ back to the detector.
+    require(parts["D2"]["立创编号"] == "C3011193" and
+            parts["D2"]["订货型号"] == "ESD5V5U5ULC",
+            "D2: use independent clamps for D+, D- and VBUS")
     for k, p in parts.items():
         x, y = float(p["原点 X (mm)"]), float(p["原点 Y (mm)"])
         require(0 < x < 91.44 and 0 < y < 83.998, f"{k}: origin outside board")
         require(p["安装面"] in ("TOP", "BOTTOM"), f"{k}: unknown side")
+        require(p["默认装配"] == ("DNP" if k in DNP else "装配"), f"{k}: population")
         if k[0] in "CR" and k[1:].isdigit():
             require(p["EDA 封装"] == k[0] + "0805", f"{k}: unexpected passive package")
 
@@ -45,7 +57,7 @@ def check_bom():
     values = {}
     columns = {"麦克风": "麦克风选装", "无线": "无线选装",
                "J2 扩展": "J2 扩展选装", "UART 选装": "UART 默认不装"}
-    for row in table("bom", 31):
+    for row in table("bom", 32):
         sku = row["立创编号"]
         refs = {k.strip() for k in row["全部位号"].split(",")}
         require(sku not in codes and re.fullmatch(r"C\d+", sku), f"invalid or duplicate {sku}")
@@ -61,14 +73,19 @@ def check_bom():
             require(expected == set(row[column].split()), f"{sku}: {column} differs")
         base = sum(parts[k]["装配组"] == "原板" for k in refs)
         require(int(row["基础版数量"]) == base, f"{sku}: base quantity")
-        require(int(row["默认数量"]) == len(refs - {"R29", "R30"}), f"{sku}: DNP")
+        require(set(row["默认不装"].split()) == refs & DNP, f"{sku}: wrong DNP list")
+        require(int(row["默认数量"]) == len(refs - DNP), f"{sku}: DNP quantity")
         stock = int(row["广东现货"]) + int(row["江苏现货"])
         require(stock >= len(refs) and row["查询时间 UTC+8"], f"{sku}: stock snapshot")
     require(seen == parts.keys(), "BOM differs from placements")
     for value, refs in [
         ("12MHz", "X1"), ("15pF", "C6 C7"), ("2.2uF", "C8 C9"),
         ("10kΩ", "R1 R2 R3 R4 R5 R6 R7 R12 R13 R14 R15"), ("4.7kΩ", "R8 R9"),
-        ("33kΩ", "R10"), ("82kΩ", "R11"), ("1kΩ", "R29 R30"), ("10nF", "C45 C46 C47"),
+        ("33kΩ", "R10"), ("82kΩ", "R11"), ("1kΩ", "R29 R30"), ("10nF", "C45 C46 C47 C49 C50 C51"),
+        ("10uF", "C3 C5 C25 C36 C39 C41 C44 C48"), ("1uF", "C13 C28 C38 C40"),
+        ("100nF", "C1 C2 C4 C10 C11 C12 C14 C15 C16 C17 C18 C19 C20 C21 C22 C23 "
+                  "C24 C26 C27 C29 C30 C31 C32 C33 C34 C35 C37 C42 C43"),
+        ("100Ω", "R24 R25 R26 R27 R28 R31"),
     ]:
         for k in refs.split():
             require(values[k] == value, f"{k}: expected {value}")
@@ -80,7 +97,7 @@ def check_bom():
 
 def terminals(parts):
     nets = {}
-    pads = table("terminals", 583)
+    pads = table("terminals", 594)
     require({p["位号"] for p in pads} == parts.keys(), "placement/terminal mismatch")
     for r in pads:
         ref, name, net = r["位号"], r["符号引脚"], r["网络"]
@@ -92,6 +109,12 @@ def terminals(parts):
                 require(net == "3V3", f"{pin}: supply")
             if name in ("VSS", "VSSQ", "VSSA"):
                 require(net == "GND", f"{pin}: return")
+    require(sum(r["位号"] == "U7" and r["脚号"] == "41" for r in pads) == 9,
+            "U7: check exposed ground lands")
+    require({k for k, n in nets.items() if n == "NC"} == {
+        "U2.40", "U4.2", "J3.2", "U5.13", "U5.14", "CN1.7", "CN1.8",
+        "IDC1.3", "IDC1.7", "IDC1.8", "IDC1.9", "IDC1.10", "SIM1.CD", "SIM1.WP",
+    }, "unconnected pin set changed")
     ports = {"IDC1", "U1", "U4", "U5", "U6", "J1", "J2", "J3", "SIM1", "CN1"}
     mechanical = {"U5.13", "U5.14", "CN1.7", "CN1.8"}
     unlisted = {k for k in nets if k.partition(".")[0] in ports} - mechanical
@@ -114,11 +137,21 @@ def check_connections(nets):
     pins("IDC1", "NRST SWCLK NC SWDIO GND GND NC NC NC NC")
     pins("U6", "GND USB_DM USB_VBUS USB_DP GND GND GND GND", 21)
     pins("D2", "USB_DP GND USB_DM USB_DM USB_VBUS USB_DP")
-    pins("R10", "USB_VBUS USB_DET")
-    pins("R11", "USB_DET GND")
-    pins("U3", "USB_DM USB_DP SWDIO VCAP2", 103)
-    pins("U3", "VCAP1 3V3", 71)
-    pins("U3", "USB_DET SD_D0 SD_D1", 74)
+    pins("Q1", "USB_VBUS GND USB_DET_N")
+    pins("R10", "3V3 USB_DET_N")
+    pins("R11", "USB_VBUS GND")
+    # Exclude hidden loads as well as an accidental link to a different supply.
+    for net, members in {
+        "USB_DP": {"U3.104", "D2.1", "D2.6", "U6.24"},
+        "USB_DM": {"U3.103", "D2.3", "D2.4", "U6.22"},
+        "USB_VBUS": {"U6.23", "D2.5", "R11.1", "Q1.1"},
+        "USB_DET_N": {"U3.74", "Q1.3", "R10.2"},
+        "VCAP": {"U3.71", "U3.106", "C8.1", "C9.1"},
+    }.items():
+        require({p for p, n in nets.items() if n == net} == members, f"{net}: changed loads")
+    pins("U3", "USB_DM USB_DP SWDIO VCAP", 103)
+    pins("U3", "VCAP 3V3", 71)
+    pins("U3", "USB_DET_N SD_D0 SD_D1", 74)
     pins("U3", "HSE_IN HSE_OUT NRST", 23)
     pins("U3", "BOOT0 TP_SCL TP_SDA", 138)
     pins("U3", "CAM_D4 CAM_D6 CAM_D7", 3)
@@ -130,8 +163,15 @@ def check_connections(nets):
     pins("U3", "SD_D2 SD_D3", 133)
     pins("U3", "CAM_D5 CAM_VSYNC", 136)
     pins("X1", "HSE_IN GND HSE_OUT GND")
-    pins("C8", "VCAP1 GND")
-    pins("C9", "VCAP2 GND")
+    capacitor_nets = {
+        6: "HSE_IN GND", 7: "HSE_OUT GND", 8: "VCAP GND", 9: "VCAP GND",
+        16: "NRST GND", 38: "ESP_EN GND", 39: "MIC_BIAS GND",
+        40: "MIC_AC MIC_IN", 41: "MIC_HPF GND", 42: "MIC_ADC GND",
+    }
+    for i in range(1, 52):
+        pins(f"C{i}", capacitor_nets.get(i, "3V3 GND"))
+    pins("R14", "ESP_IO0 3V3")
+    pins("R15", "3V3 ESP_EN")
     pins("R1", "BOOT0 GND")
     pins("R2", "NRST 3V3")
     pins("D3", "NRST ESP_EN RST_OR")
@@ -147,7 +187,13 @@ def check_connections(nets):
     pins("CN1", "TP_SCL TP_SDA 3V3 TP_RST TP_INT GND")
     pins("J1", "DISP_LED_A DISP_LED_K", 9)
     pins("J3", "NC GND MIC_TIP", 2)
+    pins("D1", "GND MIC_TIP")
+    pins("U8", "MIC_OUT GND MIC_IN MIC_FB 3V3")
     pins("J2", "GND ESP_IO0 ESP_EN GND ESP_TX ESP_RX 3V3")
+    pins("U7", "GND 3V3 ESP_EN")
+    pins("U7", "ESP_IO3 ESP_IO46", 15)
+    pins("U7", "ESP_IO45 ESP_IO0", 26)
+    pins("U7", "ESP_RX ESP_TX ESP_IO2 ESP_IO1 GND GND", 36)
     pins("R12", "ESP_CS 3V3")
     pins("R13", "GND ESP_RDY")
     pins("U7", "ESP_RDY ESP_CS ESP_MOSI ESP_SCK ESP_MISO", 17)
@@ -189,10 +235,10 @@ def check_lengths(nets):
     for pin, net in nets.items():
         if net not in ("GND", "3V3", "NC"):
             targets[net].add(pin)
-    require(len(targets) == 167, "signal count")
+    require(len(targets) == 166, "signal count")
     paths = {}
     starts = {}
-    for row in table("paths", 211):
+    for row in table("paths", 213):
         n, a, b = row["网络"], row["起点"], row["终点"]
         require(a != b and nets[a] == nets[b] == n, f"{n}: wrong endpoints")
         require(starts.setdefault(n, a) == a and (n, b) not in paths, f"{n}: repeated branch")
@@ -214,10 +260,21 @@ def check_lengths(nets):
         require(len(values) == size, f"incomplete matching group {part}/{pattern}")
         require(max(values) - min(values) <= tolerance, f"spread exceeded for {part}/{pattern}")
 
+    # Both channels must run through two independent D2 pads before U6.
+    for n, source, first, second, end in [
+        ("USB_DP", "U3.104", "D2.1", "D2.6", "U6.24"),
+        ("USB_DM", "U3.103", "D2.3", "D2.4", "U6.22"),
+    ]:
+        require(starts[n] == source and paths[n, first] < paths[n, second] < paths[n, end],
+                f"{n}: check protection pad sequence")
+    for positive, negative in [("D2.1", "D2.3"), ("D2.6", "D2.4")]:
+        require(abs(paths["USB_DP", positive] - paths["USB_DM", negative]) <= .001,
+                f"asymmetric USB path at {positive}/{negative}")
     match("USB_D[MP]", "U6", 2, .001)
     # Only the MCU-to-module routes are matched. R26-R28 are expansion taps.
     match("ESP_(SCK|MOSI|MISO)", "U7", 3, .01)
     match("SD_(CMD|CLK|D[0-3])", "SIM1", 6, .01)
+    match("SDRAM_(CAS|RAS|CKE|CS|WE)", "U2", 5, .01)
     match("SDRAM_DQ[0-7]", "U2", 8, .01)
     match("SDRAM_DQ([89]|1[0-5])", "U2", 8, .01)
     match("CAM_(D[0-7]|PCLK|HSYNC|VSYNC)", "U4", 11, .01)
@@ -251,4 +308,4 @@ if __name__ == "__main__":
     check_sdram(nets)
     check_lengths(nets)
     check_files()
-    print("1226DEV1A: 31 SKUs, 97 parts, 583 pads, 154 connector pins and 211 paths checked")
+    print("1226DEV1A: 32 SKUs, 102 footprints, 95 fitted, 594 pads, 154 connector pins and 213 paths checked")

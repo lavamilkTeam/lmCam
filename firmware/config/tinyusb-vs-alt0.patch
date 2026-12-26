@@ -1,0 +1,17 @@
+--- video_device.c
++++ video_device.c
+@@ -1411,11 +1411,7 @@
+     if (0 == stm_idx && 1 == bInCollection) {
+-      /* If there is only one streaming interface and no alternate settings,
+-       * host may not issue set_interface so open the streaming interface here. */
+-      uint8_t const *sbeg = (uint8_t const*)itf_desc + stm->desc.beg;
+-      uint8_t const *send = (uint8_t const*)itf_desc + stm->desc.end;
+-      if (send == _find_desc_itf(sbeg, send, _desc_itfnum(sbeg), 1)) {
+-        TU_VERIFY(_open_vs_itf(rhport, stm, 0), 0);
+-      }
++      /* Configuration selects alt 0 even if there are more settings.
++       * A host can start UVC PROBE before its first SET_INTERFACE. */
++      TU_VERIFY(_open_vs_itf(rhport, stm, 0), 0);
+     }
+   }
+   self->len = (uint16_t) ((uintptr_t)cur - (uintptr_t)itf_desc);

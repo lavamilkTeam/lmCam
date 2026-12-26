@@ -68,7 +68,11 @@ uint8_t const *tud_descriptor_configuration_cb(uint8_t index)
 uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid)
 {
     (void)langid;
+#ifdef LMCAM_USB_PATTERN
+    static const char *const strings[] = { "", "lmCam", "lmCam H743 USB TEST" };
+#else
     static const char *const strings[] = { "", "lmCam", "lmCam H743 OV5640" };
+#endif
     static uint16_t out[32];
     if (index >= sizeof(strings) / sizeof(strings[0])) return NULL;
     size_t n = 1;
@@ -97,16 +101,12 @@ void tud_video_frame_xfer_complete_cb(uint_fast8_t control, uint_fast8_t stream)
 
 void video_poll(bool vbus)
 {
-    if (!vbus) {
-        if (attached) {
-            tud_disconnect();
-            tusb_deinit(0);
-            attached = false;
-            sending = false;
-        }
-        return;
-    }
-    if (!attached) {
+    if (!vbus || !attached) {
+        attached = false;
+        sending = false;
+        // Finish any partial teardown before retrying a new session.
+        if (tusb_inited() && !tusb_deinit(0)) return;
+        if (!vbus) return;
         const tusb_rhport_init_t config = { .role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_FULL };
         attached = tusb_init(0, &config);
         if (!attached) return;

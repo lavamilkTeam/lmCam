@@ -90,7 +90,7 @@
   #strip("U6   右侧  ·  H743","2 × 20    2.54 mm",tone:navy)
   #hint("偶数列靠板内　　　　插口朝右 →")
   #drawer("U6",40)
-  #note("电脑 USB FS", "21 地、22 D−、23 VBUS 检测、24 D+。主板从 U1 供电，D− 与 D+ 使用短双绞线。")
+  #note("电脑 USB FS", "21 地、22 D−、23 VBUS、24 D+。Q1 使 PB13 低有效。U1 供电，D− 与 D+ 用短双绞线。")
  ],
  [
   #strip("IDC1   右上  ·  SWD","2 × 5    2.54 mm",tone:navy)
@@ -115,7 +115,7 @@
   #align(center)[#fine("插口朝下 ↓　从左到右接 3.3 V、GND")]
   #note("仅接电源仓稳压 3.3 V", "先量极性和带载电压。5 V、1.8 V、电芯正极都不接 U1。避免多个电源并接。")
  ])
-#foot("J2.7 和 U6.40 与主板 3V3 同网。NC 表示不接。USB VBUS 不能为主板供电。")
+#foot("J2.7 / U6.40 接 3V3，勿反供。J2.36～40 默认断开。VBUS 仅检测。")
 #pagebreak()
 
 #heading("02   /   相机、横屏和采集接口","U4 从背面看插孔。下面的两只 FPC 座、卡座和麦克风座均从顶面看。天线缺口始终在上。","02")
@@ -127,7 +127,7 @@
   block(fill:if calc.even(i){fog}else{white},height:7.5mm,width:100%,align(center+horizon)[#num(p) #h(.6mm) #label(p)])
 }))
 #v(1.2mm)
-#fine("插入前测 17 脚地和 18 脚电源。确认模块自带时钟、信号电平兼容 3.3 V。2 脚悬空，不接 XCLK。")
+#fine("先核对实物 17 脚地和 18 脚电源。排针电平与板载时钟待核验，确认前不插 U4。2 脚悬空。")
 #v(2.75mm)
 #let pins(ref,ids,sort-board:false) = {
   let p = ids.map(i=>data(ref,i))
@@ -167,7 +167,7 @@
   #note("先插线，再固定横屏","CN1 在 U5 左上。两条排线从右向左插入。锁扣动作前核实触点朝向和补强厚度。")
   #note("供电先核对","触摸图标注 3 V，CN1 实接 3.3 V。背光由 J1.9、J1.10 单独引出。")
   #note("SCCB 与触摸共线","PB8 接 SCL，PB9 接 SDA。相机图像经 8 位 DVP 进入 DCMI。")
-  #note("无线 SPI3","J2 的 36～40 脚依次引出 MISO、SCK、MOSI、CS、RDY。调试时避免从扩展口强驱动总线。")
+  #note("无线 SPI3","J2.36～40 经 R28～R24 引出 MISO、SCK、MOSI、CS、RDY。五只默认不装，板内 SPI 直连。")
   #note("可选 UART","装 R29、R30 后，U6.35 接模组 IO18，U6.32 接 IO17。避免外部同时驱动。")
  ])
 #foot("仅用于识别现有板上的焊盘和网络。图中尺寸不按比例。")
