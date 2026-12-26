@@ -226,7 +226,7 @@ def check_lengths(nets):
 
 
 def check_files():
-    for name in ("schematic", "layout", "display", "ov5640"):
+    for name in ("schematic", "layout", "display", "ov5640", "wiring"):
         data = (DOCS / f"{name}.pdf").read_bytes()
         require(data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF"), name)
     step = (ROOT / "3d/lmCam-fit.step").read_bytes().strip()

@@ -8,6 +8,7 @@
 | --- | --- |
 | [装配与铜层图册](layout.pdf) | 第 1、2 页为正反面，第 3～6 页为 L1～L4，末页按 100% 打印并核准 50 mm 标尺 |
 | [六页 A5 原理图](schematic.pdf) | 电源、SDRAM、主控接口、显示与扩展、采集与外设、ESP32 |
+| [两页接线图](wiring.pdf) · [可编辑源稿](wiring.typ) | 正面弯排针按焊盘位置排布，背面 U4 按镜头侧视角。液晶和触摸按插入方向标注 |
 | [接线与装配说明](board.md) · [逐针接口表](pinout.csv) | 供电、USB、SWD、底面相机、左右弯针与可省略的装配组 |
 | [装配空间与 STEP](../3d/README.md) | 天线缺口、机壳固定孔、镜头朝向、屏幕和两条排线的试装基准 |
 | [单片机固件](../firmware/README.md) | DCMI 采集和 USB FS UVC 测试程序 |
@@ -17,6 +18,7 @@
 - [物料表](bom.csv) 列出 31 个立创编号、默认和精简用量、分组位号与分仓库存时间。国内库存为查询时的记录。
 - [元件位置](placement.csv) 是 EDA 原点、安装面与角度。[焊盘表](terminals.csv) 逐个列出实际焊盘，含重复的模组接地焊盘。坐标从顶面看，原点在板框左下，单位 mm。贴片机中心和底面旋转约定需要另行核对。
 - [端到端长度](paths.csv) 覆盖 167 个非电源网络的 211 条分支路径。估算方法、过孔计数、原生检查、风险及首板验证见 [核对记录](verification.md) 和 [四层 OSP 目标](jlc-4layer-osp-design-target.md)。
+- 接线图读取逐针接口表和焊盘表，用 Typst 0.14.2 在仓库根目录执行 `typst compile docs/wiring.typ docs/wiring.pdf`。更新针序后应同步复核图中文字。
 - [设计要求原文](pcb-design-rules-268.txt) · [CLI 操作约定](eda-cli-only-policy.md)。图册、STEP、BOM 和表格仅供复核，生产时须从同一版原工程生成并核对制板文件。
 
 ## 模块资料
