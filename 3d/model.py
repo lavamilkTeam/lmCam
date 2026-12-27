@@ -27,10 +27,18 @@ CONTACT_Z = .45
 INSERTION = 1.30
 MOUTH_OFFSET = 1.80
 LCD_TAIL = 19.0
+LCD_SHORT = LCD_TAIL - .3
 STIFFENER = 8.0
 RELIEF = 1.0  # Leave a straight section on both sides of the flexible span.
 TP_CONTACT = 3.7
 TP_WIDTH = 3.5
+# Drawing A, measured from the glass edge. Samples, not vendor tolerances.
+TP_SHORT = 26.0
+TP_IC = (7.2, 16.2)
+TP_IC_MARGIN = .5
+TP_IC_WIDTH = 12.35
+TP_ROOT_WIDTH = 5.0
+TP_SLOPE = math.radians(75)  # Trial profile only. Not a material bend limit.
 GLASS_WIDTH = 57.59
 GLASS_HEIGHT = 41.59
 GLASS_Z = 2.5  # Backlight thickness, also the assumed touch tail exit height above LCD.
@@ -265,17 +273,95 @@ def _display(c, bottom, length=LCD_TAIL):
     return Part.Compound([glass, backlight])
 
 
+def _touch_profile(c, left, bottom, length):
+    """Solve a tangent arch with a straight IC island. Start at the seated tip."""
+    tip = c.x + MOUTH_OFFSET - INSERTION
+    dx = left - tip - TP_CONTACT - 2 * RELIEF
+    dz = bottom + GLASS_Z - CONTACT_Z
+    p = length - TP_CONTACT - RELIEF - TP_IC[1] - TP_IC_MARGIN
+    q = TP_IC[0] - TP_IC_MARGIN - RELIEF
+    island = length - TP_CONTACT - 2 * RELIEF - p - q
+    h = TP_SLOPE
+    # Four equal-radius bends, with straight runs at +h, tilt and -h.
+    # Their combined arc projection is (4 R sin(h), 0).
+    lo, hi = 0., h
+    for _ in range(55):
+        tilt = (lo + hi) / 2
+        radius = ((dx - (p + q) * math.cos(h) - island * math.cos(tilt))
+                  / (4 * (math.sin(h) - h * math.cos(h))))
+        rise = (p - q + 2 * radius * tilt) * math.sin(h) + island * math.sin(tilt)
+        if rise < dz:
+            lo = tilt
+        else:
+            hi = tilt
+    up = p - radius * (2 * h - tilt)
+    down = q - radius * (2 * h + tilt)
+    if min(up, down, radius - .075) <= 0 or abs(rise - dz) > 1e-7:
+        raise ValueError("Touch ribbon does not fit the assumed arch")
+    # (entry tangent, exit tangent, developed length, width)
+    spans = [(0., 0., RELIEF, TP_WIDTH), (0., h, radius * h, TP_WIDTH),
+             (h, h, up, TP_WIDTH), (h, tilt, radius * (h - tilt), TP_WIDTH),
+             (tilt, tilt, TP_IC_MARGIN, TP_WIDTH),
+             (tilt, tilt, TP_IC[1] - TP_IC[0], TP_IC_WIDTH),
+             (tilt, tilt, TP_IC_MARGIN, TP_ROOT_WIDTH),
+             (tilt, -h, radius * (tilt + h), TP_ROOT_WIDTH),
+             (-h, -h, down, TP_ROOT_WIDTH), (-h, 0., radius * h, TP_ROOT_WIDTH),
+             (0., 0., RELIEF, TP_ROOT_WIDTH)]
+    if not math.isclose(TP_CONTACT + sum(s[2] for s in spans), length, abs_tol=1e-7):
+        raise ValueError("Touch ribbon developed length changed")
+    return tip, spans, radius
+
+
+def _touch_span(start, a, b, length, width):
+    """Extrude an exact straight or circular XZ section from the common lower edge."""
+    def normal(t):
+        return V(-math.sin(t), 0, math.cos(t))
+
+    if a == b:
+        end = start + V(math.cos(a), 0, math.sin(a)) * length
+        middle = (start + end) * .5
+    else:
+        r = length / (b - a)
+        middle = start + (normal(a) - normal((a + b) / 2)) * r
+        end = start + (normal(a) - normal(b)) * r
+
+    def edge(offset, reverse):
+        pts = [start + normal(a) * offset, middle + normal((a + b) / 2) * offset,
+               end + normal(b) * offset]
+        if reverse:
+            pts.reverse()
+        if a == b:
+            return Part.makeLine(pts[0], pts[2])
+        return Part.Arc(*pts).toShape()
+
+    t = .075
+    edges = [edge(t, False), Part.makeLine(end + normal(b) * t, end - normal(b) * t),
+             edge(-t, True), Part.makeLine(start - normal(a) * t, start + normal(a) * t)]
+    return end, Part.Face(Part.Wire(edges)).extrude(V(0, width, 0))
+
+
+def _touch_tail(c, left, bottom, length):
+    tip, spans, radius = _touch_profile(c, left, bottom, length)
+    strip = _block(tip + TP_CONTACT / 2, c.y, CONTACT_Z - .15, TP_CONTACT, TP_WIDTH, .30)
+    pos = V(tip + TP_CONTACT, c.y - TP_WIDTH / 2, CONTACT_Z)
+    for span in spans:
+        pos, section = _touch_span(pos, *span)
+        strip = strip.fuse(section)
+    strip = strip.removeSplitter()
+    if len(strip.Solids) != 1 or math.hypot(pos.x - left, pos.z - bottom - GLASS_Z) > 1e-6:
+        raise ValueError("Touch strip is disconnected or misses the glass edge")
+    return strip, radius
+
+
 def _assembly(parts, pins, screen):
     yield "PCB", _board(pins)
     for c in parts.values():
         yield c.ref, _device(c, pins)
     yield "OV5640_envelope", _camera(parts["U4"])
-    yield "LCD_TP_envelope", _display(parts["U5"], screen)
-    yield "LCD_tail", _lcd_tail(parts["U5"], screen)
-    touch = parts["CN1"]
-    x_tip = touch.x + MOUTH_OFFSET - INSERTION
-    yield "TP_contact_only", _block(x_tip + TP_CONTACT / 2, touch.y, CONTACT_Z - .15,
-                                    TP_CONTACT, TP_WIDTH, .30)
+    panel = _display(parts["U5"], screen, LCD_SHORT)
+    yield "LCD_TP_envelope", panel
+    yield "LCD_tail", _lcd_tail(parts["U5"], screen, LCD_SHORT)
+    yield "TP_tail_estimate", _touch_tail(parts["CN1"], panel.BoundBox.XMin, screen, TP_SHORT)[0]
     for i, (x, y) in enumerate(MOUNTS + CAM_MOUNTS):
         yield f"Head_{i}", _disc(x, y, 0, 5.0, 1.2)
         if i >= len(MOUNTS):
@@ -326,7 +412,7 @@ def _write(bodies, path):
 
 
 def _touch_limits(c, glass_left, bottom):
-    """Lower bounds, not a proposed path through the unknown touch IC island."""
+    """Length lower bounds before allowing for the bends and the IC island."""
     dx = glass_left - (c.x + MOUTH_OFFSET - INSERTION)
     dz = bottom + GLASS_Z - CONTACT_Z
     flat = TP_CONTACT + 2 * RELIEF
@@ -336,23 +422,29 @@ def _touch_limits(c, glass_left, bottom):
 
 
 def _screen_sweep(parts, bodies):
-    """Check movable-screen combinations, leaving the nominal STEP untouched."""
+    """Check movable-screen combinations, leaving the short-tail STEP untouched."""
     tp, lcd = parts["CN1"], parts["U5"]
     # In the clockwise landscape orientation glass drawing A puts pin 1 at the top.
     target = 25.73 + TP_WIDTH / 2 - GLASS_HEIGHT / 2 + LCD_OFFSET
     print(f"CN1-U5 spacing {tp.y - lcd.y:.4f}, drawing A {target:.4f} mm")
-    print("LCD_z tail_L glass_left R_LCD  LCD_to_H5 screen_to_U3 TP_chord TP_with_flats  [mm]")
+    print("LCD_z LCD_L glass_left R_LCD LCD_to_H5 screen_to_U3 TP_chord TP_with_flats "
+          "TP_L R_TP TP_top TP_to_SD TP_to_H4 TP_to_LCD [mm]")
     for z in (SCREEN_Z - .2, SCREEN_Z, SCREEN_Z + .2):
-        for length in (LCD_TAIL - .3, LCD_TAIL, LCD_TAIL + .3):
+        for length in (LCD_SHORT, LCD_TAIL, LCD_TAIL + .3):
             tail = _lcd_tail(lcd, z, length)
             screen = _display(lcd, z, length)
-            _verify(dict(bodies, LCD_tail=tail, LCD_TP_envelope=screen))
             left = screen.BoundBox.XMin
             radius = _lcd_geometry(lcd, z, length)[3]
             limits = _touch_limits(tp, left, z)
             values = (z, length, left, radius, tail.distToShape(bodies["Head_5"])[0],
                       screen.distToShape(bodies["U3"])[0], *limits)
-            print(" ".join(f"{v:8.3f}" for v in values))
+            for tp_length in (TP_SHORT, 26.3, 28.):
+                strip, tp_radius = _touch_tail(tp, left, z, tp_length)
+                _verify(dict(bodies, LCD_tail=tail, LCD_TP_envelope=screen, TP_tail_estimate=strip))
+                tp_values = (tp_length, tp_radius, strip.optimalBoundingBox().ZMax,
+                             strip.distToShape(bodies["SIM1"])[0],
+                             strip.distToShape(bodies["Head_4"])[0], strip.distToShape(tail)[0])
+                print(" ".join(f"{v:8.3f}" for v in values + tp_values))
 
 
 def main():

@@ -8,13 +8,13 @@
 #let muted = luma(60)
 #let line-color = luma(135)
 #let left-tp = (w: 41.59, h: 57.59, va: (31.2, 41.4), top: 8.1,
-  tongue: (12.36, 3.5), reach: none, pins: 6)
+  tongue: (12.36, 3.5), reach: 26.3, pins: 6)
 #let right-tp = (w: 38.70, h: 56.90, va: (31.2, 41.4), top: 6.45,
   tongue: (27.87, 3.5), reach: 24.64, pins: 6)
 #let lcd = (w: 34.6, h: 47.8, va: (30.82, 40.80), top: 1.9,
   tongue: (15.97, 6.5), reach: 19, pins: 12)
 
-// The outline and aperture use the vendor dimensions. Tails indicate exit and pin order.
+// Glass and aperture use vendor dimensions. A's dashed tail uses the original image scale.
 #let panel(d, height) = {
   let unit = height / 101
   let x = (67 - d.w) / 2
@@ -22,7 +22,8 @@
   let foot = y + d.h
   let tab = x + d.tongue.first()
   let width = d.tongue.last()
-  let end = foot + (if d.reach == none { 21 } else { d.reach })
+  let estimated = d == left-tp
+  let end = foot + d.reach
   let big = height > 400pt
   let size = if big { 11pt } else { 8pt }
   let box-at(x, y, w, h, fill: white, stroke: 0.7pt + ink, radius: 0pt) = {
@@ -50,26 +51,31 @@
     tick(x - 5, foot, 4, 0)
     place(top + left, dx: (x - 6.5) * unit, dy: (y + d.h / 2) * unit,
       rotate(-90deg, origin: left + horizon, text(size: size, font: sans, [#d.h mm])))
-    box-at(tab, foot, width, end - foot, stroke: if d.reach == none {
-      (paint: muted, thickness: 0.7pt, dash: "dashed")
-    } else { 0.7pt + ink })
-    if d.pins == 6 {
+    if estimated {
+      let dash = (paint: muted, thickness: 0.7pt, dash: "dashed")
+      box-at(tab - 1.5, foot, 5, 7.2, stroke: dash)
+      box-at(tab - 8.85, foot + 7.2, 12.35, 9, fill: luma(230), stroke: dash)
+      note(tab - 8.85, foot + 9.7, [IC], w: 12.35)
+      box-at(tab, foot + 16.2, width, d.reach - 16.2, stroke: dash)
+    } else {
+      box-at(tab, foot, width, d.reach)
+    }
+    if d.pins == 6 and not estimated {
       box-at(tab - 8.35, foot + 4, 8.35 + width, 7.5, fill: luma(230))
       note(tab - 8.35, foot + 5.75, [IC], w: 8.35 + width)
-    } else {
+    } else if d.pins == 12 {
       box-at(x + 6, foot, d.w - 9, 5, fill: luma(236))
     }
     box-at(tab, end - 3.7, width, 3.7, fill: luma(240))
     for k in range(d.pins) { tick(tab + 0.5 + 0.5 * k, end - 3.2, 0, 2.7) }
     note(tab - 5, end - 3.85, if d.pins == 6 [1] else [12], w: 4)
     note(tab + width + 1, end - 3.85, if d.pins == 6 [6] else [1], w: 4)
-    if d.reach != none {
-      tick(x + d.w + 3, foot, 0, d.reach)
-      tick(x + d.w + 1, foot, 3, 0)
-      tick(x + d.w + 1, end, 3, 0)
-      note(x + d.w + 3.5, foot + d.reach / 2 - 2, [#d.reach], w: 8)
-    }
-    note(1, 95, if d.reach == none [排线长度待实测] else [端部示意图  ·  单位 mm], w: 65)
+    tick(x + d.w + 3, foot, 0, d.reach)
+    tick(x + d.w + 1, foot, 3, 0)
+    tick(x + d.w + 1, end, 3, 0)
+    note(x + d.w + 3.5, foot + d.reach / 2 - 2,
+      if estimated [≈#d.reach] else [#d.reach], w: 8)
+    note(1, 95, if estimated [虚线按原图估算  ·  单位 mm] else [端部示意图  ·  单位 mm], w: 65)
   }))
 }
 #let rule() = line(length: 100%, stroke: 0.7pt + line-color)
@@ -179,7 +185,7 @@
     #v(9pt)
     lmCam 的目标配置是 2 英寸 IPS TFT、ST7789 显示驱动（SPI）和 FT6336 触摸控制器（I²C）。项目旧资料列出的工作温度为 −20 至 +70 °C。图纸未标明芯片型号和温度范围，需向商家核实。
 
-    本文根据模组图纸重绘。排线轮廓和元件区只表示方向。装配以实物为准。
+    本文根据模组图纸重绘。A 款排线按原图比例估算，B 款和液晶的元件区只表示方向。
   ],
   [
     #label[横屏装配  /  左出线 A]
@@ -191,6 +197,7 @@
       table.header([项目], [定位依据]),
       [触摸排线中心], [距触摸玻璃左边 14.11 mm],
       [相对玻璃中心], [偏左约 6.69 mm],
+      [触摸排线伸出], [估计 26.3 mm，按 26.0 mm 校核],
       [显示排线左边], [距背光左边 15.97 ± 0.30 mm],
       [显示排线伸出], [19.00 ± 0.30 mm],
       [显示端部斜线区], [长度 8.00 mm],
@@ -198,7 +205,7 @@
     #v(12pt)
     #label[试装前核对]
     #v(10pt)
-    排线接点在正面还是背面、补强板厚度、插座插入深度以及两条排线的可弯段都会影响装配。避免在 IC、焊点或补强板边缘折弯。触摸 A 与 B 的长度和位置不能混用。
+    CN1 与 U5 的纵向中心距为 8.611 mm，图 A 配合液晶约为 8.605 mm。触摸按 26.0 mm、液晶按 18.7 mm 试装。屏幕左侧给排线留出拱起空间，保持 IC、焊点和补强段平直。核对接触面、插深和锁扣后再固定屏幕。
     #v(14pt)
     触摸 VDD 标注为 3 V，主板设计电源为 3.3 V，接线前确认模组供电和信号上限。显示排线第 11 脚为复位，第 12 脚为地。背光额定电流和正向电压仍待核实。
   ],
@@ -217,8 +224,13 @@
     [排线端部宽度], [3.5], [接触区横向尺寸],
     [排线端右边至玻璃右边], [25.73], [水平方向],
   )
-  图中排线端的 1 脚在左、6 脚在右。原图右下角的尺寸线重叠，无法确认有效伸出长度。
-  #v(17pt)
+  #v(9pt)
+  #label[尾长估算与装配取值]
+  #v(6pt)
+  原图玻璃高 648 像素，玻璃底边至金手指末端 296 像素。按 57.59 × 296 ÷ 648 估得约 26.3 mm，含末端 3.7 mm 接触段。1 脚在左，6 脚在右。
+
+  元件区约在距玻璃边 7.2～16.2 mm 处。PCB 校核取 26.0 mm，仅作偏短假设。图中虚线尺寸和弯曲半径均需试装复核。
+  #v(10pt)
   #touch-table
 ]
 
