@@ -72,7 +72,7 @@ def _parts():
     for row in _rows("terminals.csv"):
         if row["位号"] in pins:
             pins[row["位号"]].append((float(row["X (mm)"]), float(row["Y (mm)"])))
-    if len(parts) != 102 or sum(map(len, pins.values())) != 120:
+    if len(parts) != 106 or sum(map(len, pins.values())) != 120:
         raise ValueError("The footprint set no longer matches revision 1226DEV1A")
     return parts, pins
 
@@ -191,7 +191,8 @@ def _device(c, pins):
                                   _disc(c.x, c.y, 1.5, 1.9, 1.0)])
     cases = {"U3": (20, 20, 1.6), "U2": (22.22, 10.16, 1.2), "U8": (3, 1.7, 1.45),
              "D1": (1.7, 1.3, 1.25), "D2": (2.9, 1.6, 1.45), "D3": (2.9, 1.6, 1.45),
-             "Q1": (2.9, 1.6, 1.45),
+             # U9 includes the leads and 0.15 mm solder allowance (ME6210 V03, p.9).
+             "Q1": (2.9, 1.6, 1.45), "U9": (3.0, 3.1, 1.35),
              "X1": (2.5, 2, .75), "C": (2, 1.25, 1.35), "R": (2, 1.25, .6)}
     key = c.ref[0] if c.ref[0] in "CR" else c.ref
     dx, dy, dz = cases[key]
@@ -428,7 +429,7 @@ def _screen_sweep(parts, bodies):
     target = 25.73 + TP_WIDTH / 2 - GLASS_HEIGHT / 2 + LCD_OFFSET
     print(f"CN1-U5 spacing {tp.y - lcd.y:.4f}, drawing A {target:.4f} mm")
     print("LCD_z LCD_L glass_left R_LCD LCD_to_H5 screen_to_U3 TP_chord TP_with_flats "
-          "TP_L R_TP TP_top TP_to_SD TP_to_H4 TP_to_LCD [mm]")
+          "TP_L R_TP TP_top TP_to_SD TP_to_H4 TP_to_LCD TP_to_U9 TP_to_C52 TP_to_C53 TP_to_R32 [mm]")
     for z in (SCREEN_Z - .2, SCREEN_Z, SCREEN_Z + .2):
         for length in (LCD_SHORT, LCD_TAIL, LCD_TAIL + .3):
             tail = _lcd_tail(lcd, z, length)
@@ -444,7 +445,9 @@ def _screen_sweep(parts, bodies):
                 tp_values = (tp_length, tp_radius, strip.optimalBoundingBox().ZMax,
                              strip.distToShape(bodies["SIM1"])[0],
                              strip.distToShape(bodies["Head_4"])[0], strip.distToShape(tail)[0])
-                print(" ".join(f"{v:8.3f}" for v in values + tp_values))
+                rail_gaps = tuple(strip.distToShape(bodies[ref])[0]
+                                  for ref in ("U9", "C52", "C53", "R32"))
+                print(" ".join(f"{v:8.3f}" for v in values + tp_values + rail_gaps))
 
 
 def main():

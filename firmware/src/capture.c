@@ -30,7 +30,9 @@ static void camera_pins(void)
     pin.Pin = GPIO_PIN_5;
     HAL_GPIO_Init(GPIOD, &pin);
 
+    // CN1 and U4 share PB8/PB9. Only R8/R9 should pull them up to TP_3V0.
     pin.Mode = GPIO_MODE_AF_OD;
+    pin.Pull = GPIO_NOPULL;
     pin.Alternate = GPIO_AF4_I2C1;
     pin.Speed = GPIO_SPEED_FREQ_MEDIUM;
     pin.Pin = GPIO_PIN_8 | GPIO_PIN_9;

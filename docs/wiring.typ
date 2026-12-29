@@ -30,7 +30,7 @@
 )
 #let short(n) = pair.at(n, default:n.replace("GPIO_", "P").replace("ESP_","").replace("DISP_","")
   .replace("CAM_","").replace("SD_","").replace("TP_",""))
-#let shade(n) = { if n == "3V3" or n=="USB_VBUS" {hot}
+#let shade(n) = { if n in ("3V3","TP_3V0","USB_VBUS") {hot}
   else if n == "NC" or n == "GND" {mute}
   else if n.starts-with("USB") or n in ("ESP_EN","ESP_TX","ESP_RX","ESP_IO0","SWCLK","SWDIO","NRST") {sea}
   else {ink} }
@@ -55,7 +55,7 @@
   #text(size:7.4pt,body)
 ]
 #let num(p) = box(width: 5.5mm, height:3.55mm,radius:if p.pin=="1" {0pt} else {1.45mm},
-  fill:if p.pin=="1" {sea} else if p.n in ("3V3","USB_VBUS"){rgb("#F5D3C6")}else{rgb("#D8E5EA")},
+  fill:if p.pin=="1" {sea} else if p.n in ("3V3","TP_3V0","USB_VBUS"){rgb("#F5D3C6")}else{rgb("#D8E5EA")},
   align(center+horizon, code(p.pin,col:if p.pin=="1"{white}else{ink},sz:7.3pt)))
 #let label(p) = code(short(p.n), col:shade(p.n))
 #let drawer(ref, maxno) = {
@@ -165,8 +165,8 @@
  [
   #strip("装配顺序与共用信号","",tone:navy)
   #note("先插线，再固定横屏","CN1 在 U5 左上。两条排线从右向左插入。锁扣动作前核实触点朝向和补强厚度。")
-  #note("供电先核对","触摸图标注 3 V，CN1 实接 3.3 V。背光由 J1.9、J1.10 单独引出。")
-  #note("SCCB 与触摸共线","PB8 接 SCL，PB9 接 SDA。相机图像经 8 位 DVP 进入 DCMI。")
+  #note("先量电压","U9 给 CN1.3 供 3.0 V。U5.4 和 U4.18 仍接 3.3 V。背光单独引到 J1.9、10。")
+  #note("SCCB 与触摸共线","PB8 和 PB9 开漏，R8、R9 各 4.7 kΩ 上拉至 3.0 V。接相机前核对模组上拉。")
   #note("无线 SPI3","J2.36～40 经 R28～R24 引出 MISO、SCK、MOSI、CS、RDY。五只默认不装，板内 SPI 直连。")
   #note("可选 UART","装 R29、R30 后，U6.35 接模组 IO18，U6.32 接 IO17。避免外部同时驱动。")
  ])
